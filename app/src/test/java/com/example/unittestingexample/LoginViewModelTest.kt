@@ -1,18 +1,11 @@
 package com.example.unittestingexample
 
-
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertTrue
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.whenever
@@ -20,56 +13,41 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoginViewModelTest {
 
-    @get:Rule
-    val instantExecutorRule = InstantTaskExecutorRule()
-
-    private lateinit var repository: LoginRepository
+    private val repo = mock<LoginRepository>()
     private lateinit var viewModel: LoginViewModel
-    private val testDispatcher = StandardTestDispatcher()
-
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(testDispatcher)
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
 
     @Before
     fun setup() {
-        repository = mock()
-        viewModel = LoginViewModel(repository)
+        viewModel = LoginViewModel(repo)
     }
 
     @Test
-    fun `login success updates LiveData`() = runTest {
-        // Arrange
-        whenever(repository.login("paresh", "1234"))
+    fun `login success updates uiState`() = runTest {
+        whenever(repo.login("paresh", "1234"))
             .thenReturn(Result.success("Token123"))
 
-        // Act
         viewModel.login("paresh", "1234")
-        testDispatcher.scheduler.advanceUntilIdle()
-        // Assert
-        val result = viewModel.loginState.getOrAwaitValue()
-        assertEquals("Token123", result.getOrNull())
+
+        advanceUntilIdle() // run coroutine tasks
+
+        val state = viewModel.uiState.value!!
+
+        assertEquals("Token123", state.getOrNull())
     }
 
     @Test
-    fun `login failure updates LiveData`() = runTest {
-        // Arrange
-        val error = RuntimeException("Login failed")
+    fun `login failure updates uiState`() = runTest {
+        val error = RuntimeException("Failed")
 
-        whenever(repository.login("paresh", "1111"))
+        whenever(repo.login("paresh", "111"))
             .thenReturn(Result.failure(error))
 
-        // Act
-        viewModel.login("paresh", "1111")
-        testDispatcher.scheduler.advanceUntilIdle()
-        // Assert
-        val result = viewModel.loginState.getOrAwaitValue()
-        assertTrue(result.isFailure)
+        viewModel.login("paresh", "111")
+
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value!!
+
+        assertTrue(state.isFailure)
     }
 }

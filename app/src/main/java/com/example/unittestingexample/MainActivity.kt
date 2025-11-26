@@ -6,6 +6,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 
 class MainActivity : AppCompatActivity() {
 
@@ -26,11 +27,17 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        viewModel.loginState.observe(this) { result ->
-            if (result.isSuccess)
-                Toast.makeText(this, "Login Success", Toast.LENGTH_SHORT).show()
-            else
-                Toast.makeText(this, "Login Failed", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launchWhenStarted {
+            viewModel.uiState.collect { result ->
+                result?.let {
+                    if (it.isSuccess) toast("Success: ${it.getOrNull()}")
+                    else toast("Failed")
+                }
+            }
         }
+    }
+
+    private fun toast(s: String) {
+        Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
     }
 }
