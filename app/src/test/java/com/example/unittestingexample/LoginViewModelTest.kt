@@ -2,9 +2,14 @@ package com.example.unittestingexample
 
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito.mock
@@ -16,9 +21,18 @@ class LoginViewModelTest {
     private val repo = mock<LoginRepository>()
     private lateinit var viewModel: LoginViewModel
 
+    private val testDispatcher = StandardTestDispatcher()
+
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+    
     @Before
     fun setup() {
         viewModel = LoginViewModel(repo)
+        Dispatchers.setMain(testDispatcher)
     }
 
     @Test
